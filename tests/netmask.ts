@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { Netmask } from '../lib/netmask';
+import { Netmask } from '../dist/netmask';
 
 const fixtures: [string, string | null, string, string, number][] = [
     ['209.157.68.22/255.255.224.0', null, '209.157.64.0', '255.255.224.0', 19],

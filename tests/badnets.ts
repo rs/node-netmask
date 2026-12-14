@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { Netmask, ip2long } from '../lib/netmask';
+import { Netmask, ip2long } from '../dist/netmask';
 
 function shouldFailWithError(input: string, msg: string): void {
     it(`'${input}' should fail with error '${msg}'`, () => {

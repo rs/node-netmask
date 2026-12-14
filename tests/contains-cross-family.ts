@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { Netmask } from '../lib/netmask';
+import { Netmask } from '../dist/netmask';
 
 // Regression tests for #62: contains() must return a boolean for a
 // validly-formatted address of the other family instead of throwing a

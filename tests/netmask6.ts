@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { Netmask } from '../lib/netmask';
+import { Netmask } from '../dist/netmask';
 
 describe('Netmask IPv6 parsing', () => {
     it('parses CIDR notation', () => {
