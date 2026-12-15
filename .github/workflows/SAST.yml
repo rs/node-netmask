@@ -38,10 +38,10 @@ jobs:
           queries: +security-extended,security-and-quality
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build Project
-        run: npm run-script prepublish
+        run: npm run build
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v2

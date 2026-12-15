@@ -110,3 +110,19 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Releasing to npm
+
+GitHub Actions builds from TypeScript and tests the compiled JavaScript on
+pushes and pull requests. `npm pack` also rebuilds `dist/` from scratch.
+
+Bump `package.json` and `package-lock.json` together (for example,
+`npm version patch --no-git-tag-version`). Once that commit is on `master`,
+push a tag matching the version (for example, `2.1.3` or `v2.1.3`). CI checks
+the tag, tests the build, verifies the packed files, then publishes that exact
+tarball to npm. Use only one tag per version.
+
+One-time setup: in the npm settings for `netmask`, configure a GitHub Actions
+trusted publisher for owner `rs`, repository `node-netmask`, workflow
+`release.yml`, and environment `npm`, with permission to publish. The workflow
+uses OIDC, so no npm token is required.

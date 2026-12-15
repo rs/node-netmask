@@ -8,7 +8,7 @@
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "git://github.com/rs/node-netmask.git"
+        "url": "git+https://github.com/rs/node-netmask.git"
     },
     "keywords": [
         "net",
@@ -24,13 +24,14 @@
         "dist",
         "README.md",
         "CHANGELOG.md",
-        "LICENSE"
+        "LICENSE.md"
     ],
     "main": "./dist/netmask",
     "types": "./dist/netmask.d.ts",
     "scripts": {
-        "prepublish": "tsc",
-        "test": "tsc && mocha --require ts-node/register tests/*.ts"
+        "build": "node -e \"require('node:fs').rmSync('dist', {recursive:true, force:true})\" && tsc",
+        "prepack": "npm run build",
+        "test": "npm run build && mocha --require ts-node/register tests/*.ts"
     },
     "engines": {
         "node": ">= 0.4.0"
