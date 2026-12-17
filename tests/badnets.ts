@@ -220,3 +220,14 @@ describe('Prefix lengths that are not plain decimal integers (#50)', () => {
         assert.strictEqual(new Netmask('2001:db8::1/0').toString(), '::/0');
     });
 });
+
+describe('Empty and non-numeric masks', () => {
+    shouldFailWithError('1.2.3.4/', 'Invalid mask: empty');
+
+    it('rejects NaN and an empty mask string', () => {
+        assert.throws(() => new Netmask('1.2.3.4', NaN), /Invalid mask/);
+        assert.throws(() => new Netmask('1.2.3.4', ''), /Invalid mask: empty/);
+        assert.throws(() => new Netmask('2001:db8::', NaN), /Invalid mask/);
+        assert.throws(() => new Netmask('2001:db8::', ''), /Invalid mask/);
+    });
+});

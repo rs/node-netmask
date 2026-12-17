@@ -175,3 +175,38 @@ describe('Netmask block containment', () => {
         });
     });
 });
+
+describe('IPv4 zero and missing masks', () => {
+    it('accepts a numeric 0 prefix', () => {
+        const block = new Netmask('1.2.3.4', 0);
+        assert.strictEqual(block.toString(), '0.0.0.0/0');
+        assert.strictEqual(block.base, '0.0.0.0');
+        assert.strictEqual(block.mask, '0.0.0.0');
+        assert.strictEqual(block.bitmask, 0);
+        assert.strictEqual(block.maskLong, 0);
+        assert.strictEqual(block.contains('0.0.0.0'), true);
+        assert.strictEqual(block.contains('1.2.3.4'), true);
+        assert.strictEqual(block.contains('255.255.255.255'), true);
+    });
+
+    it('treats -0 as prefix 0', () => {
+        const block = new Netmask('1.2.3.4', -0);
+        assert.strictEqual(block.toString(), '0.0.0.0/0');
+        assert.strictEqual(block.bitmask, 0);
+    });
+
+    it('matches the string and CIDR forms of /0', () => {
+        assert.strictEqual(new Netmask('1.2.3.4', '0').toString(), '0.0.0.0/0');
+        assert.strictEqual(new Netmask('1.2.3.4/0').toString(), '0.0.0.0/0');
+        assert.strictEqual(new Netmask('8.8.8.8', 0).toString(), '0.0.0.0/0');
+    });
+
+    it('defaults to /32 when the mask is omitted, undefined, or null', () => {
+        assert.strictEqual(new Netmask('1.2.3.4').toString(), '1.2.3.4/32');
+        assert.strictEqual(new Netmask('1.2.3.4', undefined).toString(), '1.2.3.4/32');
+        assert.strictEqual(new Netmask('1.2.3.4').bitmask, 32);
+        // Callers (and the parsing fixtures) pass null for "no mask".
+        const absent: string | null = null;
+        assert.strictEqual(new Netmask('1.2.3.4', absent!).toString(), '1.2.3.4/32');
+    });
+});
