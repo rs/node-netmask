@@ -56,9 +56,13 @@ function parseNum(s: string): [number, number] {
 
 // Prefix lengths must be plain decimal integers. parseInt() would accept
 // '24abc' as 24, '0x10' as 0 and 0.1 as 0. NaN makes the caller throw.
+// -0 is a real zero prefix; normalize it so bitmask is 0 rather than -0.
 function parsePrefixLength(value: string | number): number {
     if (typeof value === 'number') {
-        return Number.isInteger(value) ? value : NaN;
+        if (!Number.isInteger(value)) {
+            return NaN;
+        }
+        return value === 0 ? 0 : value;
     }
     return /^[0-9]+$/.test(value) ? parseInt(value, 10) : NaN;
 }
@@ -124,14 +128,16 @@ class Netmask4Impl {
         if (typeof net !== 'string') {
             throw new Error("Missing `net' parameter");
         }
-        let maskStr: string | number | undefined = mask;
-        if (!maskStr) {
+        // Only null and undefined mean "no mask was given". A truthiness
+        // check also swallows 0, -0, NaN, and "", so a numeric /0 became
+        // /32 and an empty or NaN mask was silently defaulted.
+        let maskStr: string | number;
+        if (mask === undefined || mask === null) {
             const parts = net.split('/', 2);
             net = parts[0];
-            maskStr = parts[1];
-        }
-        if (!maskStr) {
-            maskStr = 32;
+            maskStr = parts[1] === undefined ? 32 : parts[1];
+        } else {
+            maskStr = mask;
         }
         if (typeof maskStr === 'string' && maskStr.indexOf('.') > -1) {
             try {
@@ -146,24 +152,24 @@ class Netmask4Impl {
                     break;
                 }
             }
-        } else if (maskStr || maskStr === 0) {
+        } else if (maskStr === '') {
+            throw new Error("Invalid mask: empty");
+        } else {
             this.bitmask = parsePrefixLength(maskStr);
             this.maskLong = 0;
             if (this.bitmask > 0) {
                 this.maskLong = (0xffffffff << (32 - this.bitmask)) >>> 0;
             }
-        } else {
-            throw new Error("Invalid mask: empty");
+        }
+
+        if (isNaN(this.bitmask) || this.bitmask < 0 || this.bitmask > 32) {
+            throw new Error("Invalid mask for ip4: " + maskStr);
         }
 
         try {
             this.netLong = (ip2long(net) & this.maskLong) >>> 0;
         } catch (error) {
             throw new Error("Invalid net address: " + net);
-        }
-
-        if (isNaN(this.bitmask) || this.bitmask < 0 || this.bitmask > 32) {
-            throw new Error("Invalid mask for ip4: " + maskStr);
         }
 
         this.size = Math.pow(2, 32 - this.bitmask);
