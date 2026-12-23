@@ -186,8 +186,12 @@ class Netmask4Impl {
         }
     }
 
-    next(count: number = 1): Netmask4Impl {
-        return new Netmask4Impl(long2ip(this.netLong + (this.size * count)), this.mask);
+    next(count: number = 1): Netmask4Impl | undefined {
+        const target = this.netLong + (this.size * count);
+        if (target < 0 || target + this.size > Math.pow(2, 32)) {
+            return undefined;
+        }
+        return new Netmask4Impl(long2ip(target) + '/' + this.bitmask);
     }
 
     forEach(fn: (ip: string, long: number, index: number) => void): void {

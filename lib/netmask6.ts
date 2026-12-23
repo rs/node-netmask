@@ -179,9 +179,13 @@ class Netmask6Impl {
         }
     }
 
-    next(count: number = 1): Netmask6Impl {
+    next(count: number = 1): Netmask6Impl | undefined {
         const sizeBig = 1n << BigInt(128 - this.bitmask);
-        return new Netmask6Impl(bigint2ip6(this.netBigint + sizeBig * BigInt(count)), this.bitmask);
+        const target = this.netBigint + sizeBig * BigInt(count);
+        if (target < 0n || target + sizeBig > (1n << 128n)) {
+            return undefined;
+        }
+        return new Netmask6Impl(bigint2ip6(target), this.bitmask);
     }
 
     forEach(fn: (ip: string, long: number, index: number) => void): void {
