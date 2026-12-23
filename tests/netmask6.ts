@@ -100,17 +100,28 @@ describe('Netmask IPv6 next', () => {
     it('returns the next block', () => {
         const block = new Netmask('2001:db8::/32');
         const next = block.next();
-        assert.strictEqual(next.toString(), '2001:db9::/32');
+        assert.strictEqual(next?.toString(), '2001:db9::/32');
     });
     it('returns the previous block with count=-1', () => {
         const block = new Netmask('2001:db9::/32');
         const prev = block.next(-1);
-        assert.strictEqual(prev.toString(), '2001:db8::/32');
+        assert.strictEqual(prev?.toString(), '2001:db8::/32');
     });
     it('skips multiple blocks', () => {
         const block = new Netmask('2001:db8::/32');
         const skip = block.next(2);
-        assert.strictEqual(skip.toString(), '2001:dba::/32');
+        assert.strictEqual(skip?.toString(), '2001:dba::/32');
+    });
+    it('returns undefined past the end of the address space', () => {
+        assert.strictEqual(new Netmask('ffff::/16').next(), undefined);
+        assert.strictEqual(new Netmask('::/0').next(), undefined);
+    });
+    it('returns undefined before the start of the address space', () => {
+        assert.strictEqual(new Netmask('::/0').next(-1), undefined);
+        assert.strictEqual(new Netmask('::1/128').next(-2), undefined);
+    });
+    it('returns the same block for count 0, including /0', () => {
+        assert.strictEqual(new Netmask('::/0').next(0)?.toString(), '::/0');
     });
 });
 
