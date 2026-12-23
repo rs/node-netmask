@@ -175,3 +175,22 @@ describe('Netmask block containment', () => {
         });
     });
 });
+
+describe('Netmask next', () => {
+    it('returns the next block', () => {
+        assert.strictEqual(new Netmask('192.168.1.0/24').next()?.toString(), '192.168.2.0/24');
+    });
+    it('returns undefined past the end of the address space', () => {
+        assert.strictEqual(new Netmask('255.255.255.0/24').next(), undefined);
+        assert.strictEqual(new Netmask('255.255.255.255/32').next(), undefined);
+        assert.strictEqual(new Netmask('0.0.0.0/0').next(), undefined);
+    });
+    it('returns undefined before the start of the address space', () => {
+        assert.strictEqual(new Netmask('0.0.0.0/24').next(-1), undefined);
+        assert.strictEqual(new Netmask('0.0.0.0/0').next(-1), undefined);
+    });
+    it('returns the same block for count 0, including /0', () => {
+        assert.strictEqual(new Netmask('0.0.0.0/0').next(0)?.toString(), '0.0.0.0/0');
+    });
+});
+
