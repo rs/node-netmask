@@ -70,6 +70,20 @@ class Netmask {
         const addrIsV6 = (ip as string).indexOf(':') !== -1;
         const rangeIsV6 = this._impl instanceof Netmask6Impl;
         if (addrIsV6 !== rangeIsV6) {
+            if (!rangeIsV6) {
+                // Unwrap IPv4-mapped IPv6 addresses (::ffff:0:0/96) to IPv4.
+                // Dual-stack servers report IPv4 peers in this form (#69).
+                let addr: bigint;
+                try {
+                    addr = ip6bigint(ip as string);
+                } catch (error) {
+                    return false;
+                }
+                if ((addr >> 32n) !== 0xffffn) {
+                    return false;
+                }
+                return this._impl.contains(long2ip(Number(addr & 0xffffffffn)));
+            }
             return false;
         }
         // Same-family plain IP string — delegate to impl
