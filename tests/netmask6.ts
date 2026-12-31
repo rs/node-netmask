@@ -123,6 +123,12 @@ describe('Netmask IPv6 next', () => {
     it('returns the same block for count 0, including /0', () => {
         assert.strictEqual(new Netmask('::/0').next(0)?.toString(), '::/0');
     });
+        it('throws for non-integer and non-finite counts', () => {
+            const block = new Netmask('2001:db8::/32');
+            for (const count of [NaN, Infinity, -Infinity, 0.5, -1.5]) {
+                assert.throws(() => block.next(count), /Invalid count/);
+            }
+        });
 });
 
 describe('Netmask IPv6 forEach', () => {
