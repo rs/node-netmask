@@ -77,6 +77,9 @@ class Netmask {
     }
 
     next(count: number = 1): Netmask | undefined {
+        if (!Number.isInteger(count)) {
+            throw new Error('Invalid count: ' + count);
+        }
         const nextImpl = this._impl.next(count);
         if (nextImpl === undefined) {
             return undefined;
