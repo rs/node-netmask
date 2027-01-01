@@ -88,6 +88,16 @@ API
 - `.next(count)`: Without a `count`, return the next block of the same size after the current one. With a count, return the Nth block after the current one. A count of -1 returns the previous block. Undef will be returned if out of legal address space.
 - `.toString()`: The netmask in base/bitmask format (e.g., '216.240.32.0/24')
 
+### Cross-family containment
+
+`.contains()` accepts plain addresses, CIDR strings, and `Netmask` objects.
+
+- IPv4 blocks contain plain IPv4 addresses and IPv4-mapped IPv6 addresses in `::ffff:0:0/96` (dotted or hex spelling, e.g. `::ffff:10.0.0.7` or `::ffff:a00:7`). The mapped address is unwrapped to IPv4 before the range check. A mapped CIDR string or `Netmask` object is contained only when the whole block lies inside both the IPv4 block and the mapped range; blocks that extend outside `::ffff:0:0/96` or outside the IPv4 block return `false`.
+- IPv6 blocks match IPv6 input only. They do not accept plain IPv4 addresses, and IPv4-mapped IPv6 addresses are treated as ordinary IPv6 addresses (not unwrapped).
+- Only the `::ffff:0:0/96` mapped range is unwrapped. Other embedded-IPv4 forms such as IPv4-compatible, SIIT, or NAT64 addresses are not unwrapped.
+- Zone identifiers (`%zone`) are validated together with the IPv6 address. Valid native scoped addresses remain supported (for example `fe80::1%eth0` or `fe80::1%eth0/64`). On the mapped-address path, a valid zone suffix (non-empty, using letters, digits, `.`, `_`, `~`, `:`, or `-`) is stripped before unwrapping; empty, repeated, whitespace, or otherwise malformed zone suffixes return `false`.
+- Inputs of the other address family return `false` instead of throwing. On the mapped-address path, the complete IPv6 input (including any zone suffix) is strictly validated and invalid input (for example malformed hex groups, non-decimal or shorthand mixed-address suffixes, or trailing characters) returns `false`. Malformed same-family input to an IPv4 or IPv6 block throws.
+
 Installation
 ------------
 
