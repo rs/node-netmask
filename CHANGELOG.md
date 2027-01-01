@@ -1,3 +1,11 @@
+## v2.1.4 (Jan 1, 2027)
+
+### Bugfixes
+
+* Reject malformed prefix lengths instead of partially parsing them; IPv4 and IPv6 prefix lengths must be plain decimal integers. ([#65](https://github.com/rs/node-netmask/pull/65))
+* Interpret a numeric IPv4 mask of `0` (including `-0`) as `/0`, consistently with the string and CIDR forms, and reject empty or `NaN` masks. **Compatibility and security note:** callers relying on the previous accidental `/32` behavior must use `32` explicitly. ([#68](https://github.com/rs/node-netmask/pull/68))
+* Reject malformed IPv6 groups instead of accepting a partially parsed hexadecimal value. ([#73](https://github.com/rs/node-netmask/pull/73))
+
 ## v2.1.2 (Nov 20, 2026)
 
 ### Bugfixes
