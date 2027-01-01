@@ -48,13 +48,13 @@ function parseIPv6Pure(ip: string): bigint {
     let result = 0n;
     for (let i = 0; i < 8; i++) {
         const g = groups[i];
-        if (g.length === 0 || g.length > 4) {
+        // parseInt() stops at the first character it cannot use, so it
+        // would read "1g" and "+1" as 1. A group must be one to four
+        // hexadecimal digits and nothing else.
+        if (!/^[0-9a-fA-F]{1,4}$/.test(g)) {
             throw new Error('Invalid IPv6: bad group "' + g + '"');
         }
         const val = parseInt(g, 16);
-        if (isNaN(val) || val < 0 || val > 0xffff) {
-            throw new Error('Invalid IPv6: bad group "' + g + '"');
-        }
         result = (result << 16n) | BigInt(val);
     }
     return result;

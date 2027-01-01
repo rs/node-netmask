@@ -29,6 +29,23 @@ describe('Netmask IPv6 parsing', () => {
     it('throws on invalid address', () => {
         assert.throws(() => new Netmask('garbage::/64'), Error);
     });
+    it('throws on a group with trailing non-hex characters', () => {
+        assert.throws(() => new Netmask('2001:db8::1g'), /Invalid IPv6/);
+    });
+    it('throws on a signed or spaced group', () => {
+        assert.throws(() => new Netmask('2001:db8::+1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('2001:db8::-0'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('2001:db8:: 1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('2001:db8::1 '), /Invalid IPv6/);
+    });
+    it('throws on a 0x-prefixed group', () => {
+        assert.throws(() => new Netmask('2001:db8::0x1'), /Invalid IPv6/);
+    });
+    it('still accepts plain hexadecimal groups', () => {
+        assert.strictEqual(new Netmask('2001:db8::1').base, '2001:db8::1');
+        assert.strictEqual(new Netmask('2001:DB8::ABCD').base, '2001:db8::abcd');
+        assert.strictEqual(new Netmask('::ffff:192.168.1.1').base, '::ffff:c0a8:101');
+    });
     it('throws on bitmask > 128', () => {
         assert.throws(() => new Netmask('::1/129'), Error);
     });
