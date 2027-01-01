@@ -16,6 +16,16 @@ describe('Netmask IPv6 parsing', () => {
         const block = new Netmask('2001:db8::', 32);
         assert.strictEqual(block.bitmask, 32);
     });
+    it('accepts a numeric 0 prefix', () => {
+        const block = new Netmask('2001:db8::', 0);
+        assert.strictEqual(block.toString(), '::/0');
+        assert.strictEqual(block.bitmask, 0);
+    });
+    it('treats -0 as prefix 0', () => {
+        const block = new Netmask('2001:db8::', -0);
+        assert.strictEqual(block.toString(), '::/0');
+        assert.strictEqual(block.bitmask, 0);
+    });
     it('throws on invalid address', () => {
         assert.throws(() => new Netmask('garbage::/64'), Error);
     });
