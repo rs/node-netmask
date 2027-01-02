@@ -133,7 +133,13 @@ class Netmask4Impl {
         // /32 and an empty or NaN mask was silently defaulted.
         let maskStr: string | number;
         if (mask === undefined || mask === null) {
-            const parts = net.split('/', 2);
+            // split('/', 2) would silently drop everything after a second
+            // slash, so '10.0.0.0/24/1' was accepted as '10.0.0.0/24'. The
+            // IPv6 parser already rejects a second slash segment.
+            const parts = net.split('/', 3);
+            if (parts.length > 2) {
+                throw new Error("Invalid mask: " + net.substring(net.indexOf('/') + 1));
+            }
             net = parts[0];
             maskStr = parts[1] === undefined ? 32 : parts[1];
         } else {
