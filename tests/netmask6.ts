@@ -52,6 +52,74 @@ describe('Netmask IPv6 parsing', () => {
     it('throws on negative bitmask', () => {
         assert.throws(() => new Netmask('::1', -1), Error);
     });
+    it('requires well-formed compression to stand for at least one group', () => {
+        assert.strictEqual(new Netmask('::').base, '::');
+        assert.strictEqual(new Netmask('::1').base, '::1');
+        assert.strictEqual(new Netmask('2001:db8::1').base, '2001:db8::1');
+
+        assert.throws(() => new Netmask('2001:db8:::/32'), /Invalid IPv6/);
+        assert.throws(() => new Netmask(':::1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('2001:::1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('2001::db8::1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('1:2:3:4:5:6:7:8::'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('1:2:3:4:5:6:7:8::/64'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('::ffff:10.0.0.7::'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('::ffff:10.0.0.7::/128'), /Invalid IPv6/);
+    });
+
+    describe('mixed-address suffix validation', () => {
+        const invalid = [
+            '::ffff:a00g:7',
+            '::ffff:10.0.0',
+            '::ffff:012.0.0.7',
+            '::ffff:0x0a.0.0.7',
+            '::ffff:10.0.0.010',
+            '::ffff:10.0.0.007',
+            '::ffff:10.0.0.7.8',
+            '::ffff:10.0.0.7:1',
+            '::ffff:10.0.0.7::',
+            '::ffff:10.0.0.7garbage',
+            '::ffff:10.0.0.256',
+        ];
+        invalid.forEach((addr) => {
+            it(`rejects '${addr}'`, () => {
+                assert.throws(() => new Netmask(addr), /Invalid IPv6/);
+            });
+        });
+
+        it('accepts valid hex groups and dotted mixed forms', () => {
+            assert.strictEqual(new Netmask('::ffff:a00:7').base, '::ffff:a00:7');
+            assert.strictEqual(new Netmask('::ffff:10.0.0.7').base, '::ffff:a00:7');
+            assert.strictEqual(new Netmask('0:0:0:0:0:ffff:10.0.0.7').base, '::ffff:a00:7');
+        });
+    });
+
+    describe('zone identifiers', () => {
+        it('strips valid zone identifiers from native IPv6 addresses', () => {
+            assert.strictEqual(new Netmask('fe80::1%eth0').base, 'fe80::1');
+            assert.strictEqual(new Netmask('fe80::1%eth0/64').base, 'fe80::');
+            assert.strictEqual(new Netmask('fe80::1%1').base, 'fe80::1');
+        });
+
+        it('supports valid native zones in contains()', () => {
+            const block = new Netmask('fe80::/10');
+            assert.strictEqual(block.contains('fe80::1%eth0'), true);
+            assert.throws(() => block.contains('fe80::1%'), /Invalid IPv6/);
+        });
+
+        const invalidZones = [
+            'fe80::1%',
+            'fe80::1%eth0%extra',
+            'fe80::1%eth 0',
+            'fe80::1%eth0 ',
+            'fe80::1%[eth0]',
+        ];
+        invalidZones.forEach((addr) => {
+            it(`rejects malformed zone '${addr}'`, () => {
+                assert.throws(() => new Netmask(addr), /Invalid IPv6/);
+            });
+        });
+    });
 });
 
 describe('Netmask IPv6 properties', () => {

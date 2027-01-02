@@ -1,11 +1,37 @@
-import { ip2long, parsePrefixLength } from './netmask4';
+import { parsePrefixLength } from './netmask4';
 
 const MAX_IPV6 = (1n << 128n) - 1n;
+// Embedded IPv4 suffixes use strict dotted decimal: no shorthand, octal,
+// hex, leading zeros, or trailing characters.
+const IPV4_EMBEDDED_RE = /^(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2})$/;
+// Zone identifiers are non-empty ASCII names such as eth0, en0.100, or 1.
+const ZONE_ID_RE = /^[0-9A-Za-z._~:-]+$/;
+
+function parseEmbeddedIPv4(ipv4: string): number {
+    if (!IPV4_EMBEDDED_RE.test(ipv4)) {
+        throw new Error('Invalid IPv6: bad embedded IPv4 "' + ipv4 + '"');
+    }
+    let value = 0;
+    for (const part of ipv4.split('.')) {
+        const octet = Number(part);
+        if (octet > 255) {
+            throw new Error('Invalid IPv6: bad embedded IPv4 "' + ipv4 + '"');
+        }
+        value = value * 256 + octet;
+    }
+    return value >>> 0;
+}
 
 function ip6bigint(ip: string): bigint {
-    // Strip zone ID (e.g. %eth0)
+    // Validate and strip the zone ID (e.g. %eth0). The whole suffix must be
+    // one well-formed zone identifier; an empty, repeated, or otherwise
+    // malformed suffix is rejected rather than silently truncated.
     const zoneIdx = ip.indexOf('%');
     if (zoneIdx !== -1) {
+        const zone = ip.substring(zoneIdx + 1);
+        if (!ZONE_ID_RE.test(zone)) {
+            throw new Error('Invalid IPv6: bad zone ID "' + zone + '"');
+        }
         ip = ip.substring(0, zoneIdx);
     }
 
@@ -13,7 +39,7 @@ function ip6bigint(ip: string): bigint {
     const lastColon = ip.lastIndexOf(':');
     if (lastColon !== -1 && ip.indexOf('.', lastColon) !== -1) {
         const ipv4Part = ip.substring(lastColon + 1);
-        const ipv4Long = ip2long(ipv4Part);
+        const ipv4Long = parseEmbeddedIPv4(ipv4Part);
         // IPv4 part replaces last 2 groups (32 bits), expand prefix to 6 groups
         const ipv6Prefix = ip.substring(0, lastColon + 1) + '0:0';
         const prefixVal = parseIPv6Pure(ipv6Prefix);
@@ -28,13 +54,18 @@ function parseIPv6Pure(ip: string): bigint {
     let groups: string[];
 
     if (doubleColonIdx !== -1) {
+        if (ip.indexOf('::', doubleColonIdx + 2) !== -1) {
+            throw new Error('Invalid IPv6: multiple :: sequences');
+        }
         const left = ip.substring(0, doubleColonIdx);
         const right = ip.substring(doubleColonIdx + 2);
         const leftGroups = left === '' ? [] : left.split(':');
         const rightGroups = right === '' ? [] : right.split(':');
         const missing = 8 - leftGroups.length - rightGroups.length;
-        if (missing < 0) {
-            throw new Error('Invalid IPv6: too many groups');
+        if (missing < 1) {
+            throw new Error(missing === 0
+                ? 'Invalid IPv6: :: must compress at least one group'
+                : 'Invalid IPv6: too many groups');
         }
         groups = [...leftGroups, ...Array(missing).fill('0'), ...rightGroups];
     } else {
