@@ -136,7 +136,7 @@ class Netmask4Impl {
             // split('/', 2) would silently drop everything after a second
             // slash, so '10.0.0.0/24/1' was accepted as '10.0.0.0/24'. The
             // IPv6 parser already rejects a second slash segment.
-            const parts = net.split('/');
+            const parts = net.split('/', 3);
             if (parts.length > 2) {
                 throw new Error("Invalid mask: " + net.substring(net.indexOf('/') + 1));
             }
