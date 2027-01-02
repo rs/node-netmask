@@ -51,6 +51,21 @@ describe('Negative CIDR prefixes', () => {
     shouldFailWithError('10.0.0.0/-5', 'Invalid mask');
 });
 
+describe('Extra slash segment in IPv4 CIDR notation', () => {
+    // split('/', 2) used to drop everything after the second slash, so
+    // these were silently accepted as the block before it.
+    shouldFailWithError('10.0.0.0/24/1', 'Invalid mask');
+    shouldFailWithError('10.0.0.0/24/', 'Invalid mask');
+    shouldFailWithError('10.0.0.0/255.255.255.0/1', 'Invalid mask');
+    shouldFailWithError('10.0.0.0/24/extra', 'Invalid mask');
+
+    it('valid CIDR notation still parses', () => {
+        assert.strictEqual(new Netmask('10.0.0.0/24').toString(), '10.0.0.0/24');
+        assert.strictEqual(new Netmask('10.0.0.0/255.255.255.0').toString(), '10.0.0.0/24');
+        assert.strictEqual(new Netmask('10.0.0.0').toString(), '10.0.0.0/32');
+    });
+});
+
 function shouldRejectLong(input: string, msg: string): void {
     it(`ip2long('${input}') should fail with '${msg}'`, () => {
         assert.throws(
