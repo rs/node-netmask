@@ -141,6 +141,16 @@ describe('Netmask contains IPv4-mapped IPv6', () => {
         assert.throws(() => block.contains('10.0.0.0/33'));
     });
 
+    it('rejects malformed compression before mapped contains parsing', () => {
+        const block = new Netmask('10.0.0.0/8');
+        assert.strictEqual(block.contains(':::ffff:10.0.0.7'), false);
+        assert.strictEqual(block.contains('2001:::10.0.0.7'), false);
+        assert.strictEqual(block.contains(':::ffff:10.0.0.7/128'), false);
+
+        assert.strictEqual(block.contains('::ffff:10.0.0.7'), true);
+        assert.strictEqual(block.contains('::ffff:10.0.0.7/128'), true);
+    });
+
     it('handles valid and malformed zone identifiers on mapped addresses', () => {
         const block = new Netmask('10.0.0.0/8');
         assert.strictEqual(block.contains('::ffff:10.0.0.7%eth0'), true);

@@ -54,13 +54,18 @@ function parseIPv6Pure(ip: string): bigint {
     let groups: string[];
 
     if (doubleColonIdx !== -1) {
+        if (ip.indexOf('::', doubleColonIdx + 2) !== -1) {
+            throw new Error('Invalid IPv6: multiple :: sequences');
+        }
         const left = ip.substring(0, doubleColonIdx);
         const right = ip.substring(doubleColonIdx + 2);
         const leftGroups = left === '' ? [] : left.split(':');
         const rightGroups = right === '' ? [] : right.split(':');
         const missing = 8 - leftGroups.length - rightGroups.length;
-        if (missing < 0) {
-            throw new Error('Invalid IPv6: too many groups');
+        if (missing < 1) {
+            throw new Error(missing === 0
+                ? 'Invalid IPv6: :: must compress at least one group'
+                : 'Invalid IPv6: too many groups');
         }
         groups = [...leftGroups, ...Array(missing).fill('0'), ...rightGroups];
     } else {

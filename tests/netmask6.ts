@@ -52,6 +52,20 @@ describe('Netmask IPv6 parsing', () => {
     it('throws on negative bitmask', () => {
         assert.throws(() => new Netmask('::1', -1), Error);
     });
+    it('requires well-formed compression to stand for at least one group', () => {
+        assert.strictEqual(new Netmask('::').base, '::');
+        assert.strictEqual(new Netmask('::1').base, '::1');
+        assert.strictEqual(new Netmask('2001:db8::1').base, '2001:db8::1');
+
+        assert.throws(() => new Netmask('2001:db8:::/32'), /Invalid IPv6/);
+        assert.throws(() => new Netmask(':::1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('2001:::1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('2001::db8::1'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('1:2:3:4:5:6:7:8::'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('1:2:3:4:5:6:7:8::/64'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('::ffff:10.0.0.7::'), /Invalid IPv6/);
+        assert.throws(() => new Netmask('::ffff:10.0.0.7::/128'), /Invalid IPv6/);
+    });
 
     describe('mixed-address suffix validation', () => {
         const invalid = [
