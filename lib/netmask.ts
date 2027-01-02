@@ -76,10 +76,15 @@ class Netmask {
         return this._impl.contains(ip as string);
     }
 
-    next(count: number = 1): Netmask {
+    next(count: number = 1): Netmask | undefined {
+        if (!Number.isInteger(count)) {
+            throw new Error('Invalid count: ' + count);
+        }
         const nextImpl = this._impl.next(count);
-        const result = new Netmask(nextImpl.base, nextImpl.bitmask);
-        return result;
+        if (nextImpl === undefined) {
+            return undefined;
+        }
+        return new Netmask(nextImpl.base + '/' + nextImpl.bitmask);
     }
 
     /** @deprecated */
